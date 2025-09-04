@@ -1,4 +1,4 @@
-// Background script for intercepting network requests
+// Background script for intercepting network requests (Firefox compatible)
 let mediaUrls = new Map(); // Store URLs per tab
 
 // Media file extensions and MIME types to capture
@@ -11,7 +11,7 @@ const MEDIA_MIME_TYPES = [
 ];
 
 // Intercept web requests
-chrome.webRequest.onBeforeRequest.addListener(
+browser.webRequest.onBeforeRequest.addListener(
   (details) => {
     const url = details.url;
     const tabId = details.tabId;
@@ -41,7 +41,7 @@ chrome.webRequest.onBeforeRequest.addListener(
 );
 
 // Also intercept response headers to get file sizes and content types
-chrome.webRequest.onHeadersReceived.addListener(
+browser.webRequest.onHeadersReceived.addListener(
   (details) => {
     const url = details.url;
     const tabId = details.tabId;
@@ -91,12 +91,12 @@ chrome.webRequest.onHeadersReceived.addListener(
 );
 
 // Clean up when tab is closed
-chrome.tabs.onRemoved.addListener((tabId) => {
+browser.tabs.onRemoved.addListener((tabId) => {
   mediaUrls.delete(tabId);
 });
 
 // Clean up when navigation occurs
-chrome.webNavigation.onBeforeNavigate.addListener((details) => {
+browser.webNavigation.onBeforeNavigate.addListener((details) => {
   if (details.frameId === 0) { // Main frame navigation
     mediaUrls.delete(details.tabId);
     updateBadge(details.tabId, 0);
@@ -104,7 +104,7 @@ chrome.webNavigation.onBeforeNavigate.addListener((details) => {
 });
 
 // Handle messages from popup
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+browser.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === "getMediaUrls") {
     const tabId = request.tabId;
     const urls = mediaUrls.get(tabId) || new Set();
@@ -112,7 +112,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   }
   
   if (request.action === "downloadFile") {
-    chrome.downloads.download({
+    browser.downloads.download({
       url: request.url,
       filename: request.filename
     });
@@ -160,12 +160,13 @@ function formatBytes(bytes) {
 }
 
 function updateBadge(tabId, count) {
-  chrome.action.setBadgeText({
+  // Firefox uses browserAction instead of action
+  browser.browserAction.setBadgeText({
     tabId: tabId,
     text: count > 0 ? count.toString() : ''
   });
   
-  chrome.action.setBadgeBackgroundColor({
+  browser.browserAction.setBadgeBackgroundColor({
     color: count > 0 ? '#4CAF50' : '#FF5722'
   });
 }

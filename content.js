@@ -106,7 +106,7 @@
       });
       
       // Notify background script
-      chrome.runtime.sendMessage({
+      browser.runtime.sendMessage({
         action: 'urlDiscovered',
         url: makeAbsoluteUrl(url),
         source: source

@@ -311,7 +311,7 @@
         // Download file
         function downloadFile(url) {
             const filename = getFilename(url);
-            chrome.runtime.sendMessage({
+            browser.runtime.sendMessage({
                 action: 'downloadFile',
                 url: url,
                 filename: filename
