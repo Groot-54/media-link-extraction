@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <style>
+        body {
+            width: 450px;
+            height: 600px;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .header {
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .header h2 {
+            margin: 0;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .stats {
+            margin-top: 8px;
+            font-size: 12px;
+            opacity: 0.8;
+        }
+        
+        .controls {
+            padding: 10px 15px;
+            display: flex;
+            gap: 10px;
+            background: rgba(255,255,255,0.05);
+        }
+        
+        .btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 20px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: translateY(-1px);
+        }
+        
+        .btn.active {
+            background: #4CAF50;
+        }
+        
+        .media-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            max-height: 450px;
+        }
+        
+        .media-item {
+            background: rgba(255,255,255,0.1);
+            border-radius: 12px;
+            margin-bottom: 8px;
+            padding: 12px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .media-item:hover {
+            background: rgba(255,255,255,0.15);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .media-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+        
+        .media-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            background: rgba(255,255,255,0.2);
+        }
+        
+        .media-details {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .media-type {
+            font-size: 11px;
+            background: rgba(255,255,255,0.2);
+            padding: 2px 8px;
+            border-radius: 10px;
+            display: inline-block;
+            margin-bottom: 4px;
+        }
+        
+        .media-url {
+            font-size: 12px;
+            opacity: 0.8;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .media-size {
+            font-size: 11px;
+            color: #4CAF50;
+            font-weight: bold;
+        }
+        
+        .download-btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 11px;
+            transition: all 0.3s ease;
+        }
+        
+        .download-btn:hover {
+            background: #45a049;
+            transform: scale(1.05);
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            opacity: 0.6;
+        }
+        
+        .empty-state .icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+        
+        .filter-tabs {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .refresh-btn {
+            background: #2196F3;
+        }
+        
+        .clear-btn {
+            background: #FF5722;
+        }
+        
+        /* Scrollbar styling */
+        .media-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .media-list::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+        }
+        
+        .media-list::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.3);
+            border-radius: 3px;
+        }
+        
+        .media-list::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.5);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>
+            🎯 Media Grabber
+        </h2>
+        <div class="stats">
+            <span id="mediaCount">0</span> media files found
+        </div>
+    </div>
+    
+    <div class="controls">
+        <div class="filter-tabs">
+            <button class="btn active" id="filterAll">All</button>
+            <button class="btn" id="filterVideo">Video</button>
+            <button class="btn" id="filterAudio">Audio</button>
+            <button class="btn" id="filterImage">Images</button>
+        </div>
+        <button class="btn refresh-btn" id="refreshBtn">🔄 Refresh</button>
+        <button class="btn clear-btn" id="clearBtn">🗑️ Clear</button>
+    </div>
+    
+    <div class="media-list" id="mediaList">
+        <div class="empty-state">
+            <div class="icon">🔍</div>
+            <div>No media files detected yet.<br>Browse to a page with media content!</div>
+        </div>
+    </div>
+
+    <script>
+        let currentFilter = 'all';
+        let mediaData = [];
+        
+        // Get media type icon
+        function getMediaIcon(type) {
+            const icons = {
+                'Video': '🎬',
+                'Audio': '🎵', 
+                'Image': '🖼️',
+                'Document': '📄',
+                'Archive': '📦'
+            };
+            return icons[type] || '📁';
+        }
+        
+        // Format file size
+        function formatBytes(bytes) {
+            if (bytes === 0 || bytes === 'Unknown') return 'Unknown';
+            if (typeof bytes === 'string') return bytes;
+            
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        // Get filename from URL
+        function getFilename(url) {
+            try {
+                const urlObj = new URL(url);
+                let filename = urlObj.pathname.split('/').pop();
+                if (!filename || filename === '') {
+                    filename = 'download_' + Date.now();
+                }
+                // Remove query parameters from filename
+                filename = filename.split('?')[0];
+                return filename;
+            } catch (e) {
+                return 'download_' + Date.now();
+            }
+        }
+        
+        // Filter media by type
+        function filterMedia(type) {
+            const filtered = type === 'all' ? mediaData : mediaData.filter(item => {
+                const itemType = item.type.toLowerCase();
+                switch(type) {
+                    case 'video': return itemType.includes('video') || itemType === 'video';
+                    case 'audio': return itemType.includes('audio') || itemType === 'audio';
+                    case 'image': return itemType.includes('image') || itemType === 'image';
+                    default: return true;
+                }
+            });
+            
+            renderMediaList(filtered);
+            updateStats(filtered.length);
+        }
+        
+        // Render media list
+        function renderMediaList(media) {
+            const mediaList = document.getElementById('mediaList');
+            
+            if (media.length === 0) {
+                mediaList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">🔍</div>
+                        <div>No media files found.<br>Try refreshing or visit a different page!</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            const html = media.map(item => `
+                <div class="media-item">
+                    <div class="media-info">
+                        <div class="media-icon">${getMediaIcon(item.type)}</div>
+                        <div class="media-details">
+                            <div class="media-type">${item.type}</div>
+                            <div class="media-url" title="${item.url}">${item.url}</div>
+                            <div class="media-size">${formatBytes(item.size)}</div>
+                        </div>
+                        <button class="download-btn" onclick="downloadFile('${item.url}')">⬇️ Download</button>
+                    </div>
+                </div>
+            `).join('');
+            
+            mediaList.innerHTML = html;
+        }
+        
+        // Download file
+        function downloadFile(url) {
+            const filename = getFilename(url);
+            chrome.runtime.sendMessage({
+                action: 'downloadFile',
+                url: url,
+                filename: filename
+            });
+        }
+        
+        // Update stats
+        function updateStats(count) {
+            document.getElementById('mediaCount').textContent = count;
+        }
+        
+        // Load media data
+        function loadMediaData() {
+            chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+                const tabId = tabs[0].id;
+                
+                chrome.runtime.sendMessage({
+                    action: 'getMediaUrls',
+                    tabId: tabId
+                }, (response) => {
+                    if (response && response.urls) {
+                        mediaData = response.urls;
+                        filterMedia(currentFilter);
+                    }
+                });
+            });
+        }
+        
+        // Set up event listeners
+        document.addEventListener('DOMContentLoaded', () => {
+            // Filter buttons
+            document.getElementById('filterAll').addEventListener('click', (e) => {
+                setActiveFilter(e.target, 'all');
+            });
+            
+            document.getElementById('filterVideo').addEventListener('click', (e) => {
+                setActiveFilter(e.target, 'video');
+            });
+            
+            document.getElementById('filterAudio').addEventListener('click', (e) => {
+                setActiveFilter(e.target, 'audio');
+            });
+            
+            document.getElementById('filterImage').addEventListener('click', (e) => {
+                setActiveFilter(e.target, 'image');
+            });
+            
+            // Control buttons
+            document.getElementById('refreshBtn').addEventListener('click', () => {
+                loadMediaData();
+            });
+            
+            document.getElementById('clearBtn').addEventListener('click', () => {
+                mediaData = [];
+                filterMedia(currentFilter);
+            });
+            
+            // Load initial data
+            loadMediaData();
+        });
+        
+        // Set active filter
+        function setActiveFilter(button, filter) {
+            // Remove active class from all buttons
+            document.querySelectorAll('.filter-tabs .btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Add active class to clicked button
+            button.classList.add('active');
+            
+            currentFilter = filter;
+            filterMedia(filter);
+        }
+        
+        // Make downloadFile available globally
+        window.downloadFile = downloadFile;
+        
+        // Auto-refresh every 5 seconds
+        setInterval(() => {
+            loadMediaData();
+        }, 5000);
+    </script>
+</body>
+</html>
